@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pluggpokalen</title>
+<style>
+:root{--ink:#202342;--muted:#6f718b;--purple:#6958e8;--purple-dark:#5142ca;--surface:#fff;--line:#ecebf5;--bg:#f7f6fc}
+@media (prefers-color-scheme:dark){:root{--ink:#ecebfa;--muted:#a3a5c0;--purple:#8b7dff;--purple-dark:#a095ff;--surface:#1f2038;--line:#33355a;--bg:#15162b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px max(4vw,calc((100vw - 1280px)/2));background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.5px}
+.mode{font-size:12px;color:var(--muted)}
+main{width:min(1280px,92vw);margin:36px auto 64px}
+h1{margin:0 0 6px;font-size:clamp(28px,4vw,40px);line-height:1.12;letter-spacing:-1.2px}
+.lead{margin:0 0 26px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(190px,.5fr) minmax(0,1.4fr) minmax(270px,.8fr);gap:22px;align-items:start}
+.card{padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.card+.card{margin-top:20px}
+h2{margin:0 0 4px;font-size:19px;letter-spacing:-.3px}
+.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;margin-bottom:6px;font-size:13px;font-weight:700}
+input[type=text],input[type=password]{width:100%;padding:11px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.btn{padding:11px 16px;color:#fff;font-weight:700;background:var(--purple);border:0;border-radius:10px}
+.btn:hover{background:var(--purple-dark)}
+.btn.ghost{color:var(--muted);background:none;border:1px solid var(--line)}
+.btn.full{width:100%;margin-top:14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;padding:4px;background:var(--bg);border-radius:12px}
+.tabs button{flex:1;padding:9px;color:var(--muted);font-weight:700;background:none;border:0;border-radius:9px}
+.tabs button[aria-selected=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 4px #0002}
+#pin2-wrap[hidden]{display:none}
+.banner{margin-bottom:20px;padding:14px 16px;font-size:13px;background:#fff6dd;color:#5a4400;border:1px solid #f0dca0;border-radius:12px}
+.banner[hidden]{display:none}
+.me{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{padding:12px;text-align:center;background:var(--bg);border-radius:12px}
+.stat b{display:block;font-size:24px}.stat small{color:var(--muted)}
+.track{height:10px;overflow:hidden;background:var(--line);border-radius:99px}
+#bar{width:0;height:100%;background:var(--purple);border-radius:inherit;transition:width .4s}
+.next{margin:8px 0 18px;color:var(--muted);font-size:13px}
+.add{display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px;align-items:end;margin-bottom:14px}
+.task{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.task input{width:20px;height:20px;accent-color:var(--purple)}
+.task .t{flex:1;min-width:0}.task .t span{display:block;color:var(--muted);font-size:12px}
+.task.done .t b{text-decoration:line-through;color:var(--muted)}
+.card.sm{padding:18px}.card.sm h2{margin-bottom:10px;font-size:15px}
+.count{margin-left:4px;padding:1px 8px;font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);border-radius:99px}
+.plist{max-height:240px;overflow-y:auto}
+.p{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}.p.you{font-weight:800}
+.dot{width:9px;height:9px;flex:none;border-radius:50%;background:#c4c4d2}.dot.on{background:#2fb67c}
+.can-admin .p{cursor:context-menu}
+.adm{color:#BF40BF}
+.ctx{position:fixed;z-index:30;min-width:190px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px #16152c30}
+.ctx[hidden]{display:none}
+.ctx button{display:block;width:100%;padding:9px 12px;text-align:left;font-weight:700;background:none;border:0;border-radius:8px}
+.ctx button:hover,.ctx button:focus-visible{background:var(--bg)}
+.lock{padding:4px 8px;font-size:14px;opacity:.6}
+.recs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.recs[hidden]{display:none}#recs-list{display:contents}
+.chip{padding:5px 11px;font-size:12px;font-weight:700;color:var(--purple);background:var(--bg);border:1px solid var(--line);border-radius:99px}
+.chip:hover{border-color:var(--purple)}
+.x{padding:4px 8px;color:var(--muted);background:none;border:0;font-size:18px}
+.empty{padding:14px 0;color:var(--muted);font-size:14px}
+.lb{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.lb:last-child{border:0}.lb.you{font-weight:800}
+.rank{text-align:center;color:var(--muted);font-weight:800}
+.lb small{display:block;color:var(--muted);font-weight:500}
+.trophies{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.tr{padding:10px 4px;text-align:center;border:1px solid var(--line);border-radius:11px;opacity:.45;filter:grayscale(1)}
+.tr.on{opacity:1;filter:none;background:#fffaf0;border-color:#f2dfad;color:#202342}
+.tr span{display:block;font-size:24px}.tr small{font-size:11px;font-weight:700}
+.toast{position:fixed;right:20px;bottom:20px;padding:12px 18px;color:#fff;background:#242342;border-radius:12px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}.side-left{order:3}}
+@media (max-width:760px){.layout{grid-template-columns:1fr}.add{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">🏆 Pluggpokalen</div><div class="mode" id="mode"></div></header>
+<main>
+<h1>Bocka av. Samla pokaler.</h1>
+<p class="lead">Lägg in dina uppgifter från Classroom, bocka av när de är klara och se hur du ligger till jämfört med de andra.</p>
+<div class="banner" id="banner" hidden><b>Anslutningsproblem:</b> Kontrollera Firebase-konfigurationen och databasreglerna.</div>
+
+<div class="layout">
+<aside class="side-left" aria-label="Medlemmar">
+<section class="card sm"><h2>🛡️ Administratörer Online <span class="count" id="c-admin">0</span></h2><div class="plist" id="l-admin"></div></section>
+<section class="card sm"><h2>🟢 Medlemmar Online <span class="count" id="c-online">0</span></h2><div class="plist" id="l-online"></div></section>
+<section class="card sm"><h2>👥 Medlemmar <span class="count" id="c-all">0</span></h2><div class="plist" id="l-all"></div></section>
+</aside>
+<div>
+<section class="card" id="login">
+<div class="tabs" role="tablist">
+<button type="button" role="tab" id="tab-create" aria-selected="true">Skapa konto</button>
+<button type="button" role="tab" id="tab-login" aria-selected="false">Logga in</button>
+</div>
+<p class="sub" id="login-sub"></p>
+<form id="login-form" autocomplete="off" novalidate>
+<div class="row">
+<div><label for="name">Namn</label><input id="name" type="text" maxlength="24" required></div>
+<div><label for="pin">PIN (minst 8 tecken)</label><input id="pin" type="password" minlength="8" maxlength="64" required></div>
+<div id="pin2-wrap"><label for="pin2">Upprepa PIN</label><input id="pin2" type="password" minlength="8" maxlength="64" required></div>
+</div>
+<button class="btn full" type="submit" id="submit-btn">Skapa konto</button>
+<p class="empty" id="login-msg" role="alert"></p>
+</form>
+</section>
+
+<section class="card" id="mine" hidden>
+<div class="me"><div><h2 id="hello"></h2><p class="sub" style="margin:0">Dina uppgifter · avbockade uppgifter låses</p></div><button class="btn ghost" id="logout" type="button">Logga ut</button></div>
+<div class="stats">
+<div class="stat"><b id="s-done">0</b><small>klara</small></div>
+<div class="stat"><b id="s-total">0</b><small>totalt</small></div>
+<div class="stat"><b id="s-points">0</b><small>poäng</small></div>
+</div>
+<div class="track" role="progressbar" aria-label="Färdigställandegrad" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div>
+<p class="next" id="next"></p>
+<form class="add" id="add-form" novalidate>
+<div><label for="title">Uppgift</label><input id="title" type="text" maxlength="80" required></div>
+<div><label for="cls">Classroom</label><input id="cls" type="text" maxlength="40" placeholder="Matematik 8A" required></div>
+<button class="btn" type="submit">Lägg till</button>
+<div class="recs" id="recs" hidden><span>Rekommenderade classrooms:</span><span id="recs-list"></span></div>
+</form>
+<div id="tasks"></div>
+</section>
+</div>
+
+<aside>
+<section class="card"><h2>🏅 All-time Leaderboard</h2><p class="sub">Flest poäng</p><div id="lb"></div></section>
+<section class="card"><h2>🔥 Veckans Pluggare</h2><p class="sub" id="week-sub"></p><div id="wlb"></div></section>
+<section class="card"><h2>Dina pokaler</h2><p class="sub">Låses upp efter antal klara uppgifter.</p><div class="trophies" id="trophies"></div></section>
+</aside>
+</div>
+</main>
+<div class="ctx" id="ctx" role="menu" hidden><button type="button" role="menuitem" id="ctx-item"></button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+
+// Firebase-konfiguration
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDOCbiU4_1mWScFF4tSR-gtBBEc_1zDGrk",
+  authDomain: "pluggpokalen.firebaseapp.com",
+  databaseURL: "https://pluggpokalen-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "pluggpokalen",
+  storageBucket: "pluggpokalen.firebasestorage.app",
+  messagingSenderId: "848993783777",
+  appId: "1:848993783777:web:cc02393d37d3730e9fcca0",
+  measurementId: "G-H9RYQK986N"
+};
+
+const TROPHIES = [
+  {n:1,icon:'🌱',name:'Första'},{n:5,icon:'⭐',name:'5 klara'},{n:10,icon:'🔥',name:'10 klara'},
+  {n:25,icon:'💎',name:'25 klara'},{n:50,icon:'👑',name:'50 klara'},{n:100,icon:'🏆',name:'100 klara'}
+];
+const POINT_RULES = [['redovisa:',10],['ob:',25],['ex:',50],['fd:',25],['labb',100]];
+const DEFAULT_POINTS = 5;
+const RANKS = [[3000,'💎'],[2000,'🧑‍💻'],[1000,'🧙‍♂️'],[500,'🧑‍🎨'],[0,'👶']];
+const rankOf = pts => RANKS.find(([min]) => pts >= min)[1];
+const pointsFor = title => {
+  const t = title.trim().toLowerCase();
+  const r = POINT_RULES.find(([k]) => t.startsWith(k));
+  return r ? r[1] : DEFAULT_POINTS;
+};
+const pointsOf = p => Object.values(p?.tasks||{}).filter(t=>t.done).reduce((sum,t)=>sum+pointsFor(t.title),0);
+function weekRange(){
+  const n = new Date(), s = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay()+6)%7));
+  return {start:s.getTime(),end:new Date(s.getFullYear(),s.getMonth(),s.getDate()+7).getTime(),sunday:new Date(s.getFullYear(),s.getMonth(),s.getDate()+6)};
+}
+const weeklyOf = (p,w) => Object.values(p?.tasks||{}).filter(t=>t.done&&t.doneAt>=w.start&&t.doneAt<w.end)
+  .reduce((a,t)=>({count:a.count+1,points:a.points+pointsFor(t.title)}),{count:0,points:0});
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keyOf = n => n.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'');
+const doneOf = p => Object.values(p?.tasks||{}).filter(t=>t.done).length;
+const totalOf = p => Object.keys(p?.tasks||{}).length;
+const reached = n => TROPHIES.filter(t=>n>=t.n);
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth();
+const db = firebase.database();
+const playersRef = db.ref('players');
+const usernamesRef = db.ref('usernames');
+const adminsRef = db.ref('admins');
+const presenceRef = db.ref('presence');
+let skew = 0, players = {}, admins = {}, presence = {}, me = null;
+let playersListener = null, adminsListener = null, presenceListener = null, heartbeat = null;
+let mode = 'create', ctxKey = null;
+
+db.ref('.info/serverTimeOffset').on('value',s=>{skew=s.val()||0;});
+$('#mode').textContent = 'Firebase – inloggning aktiverad';
+
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+const withTimeout = (p,ms=10000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+const internalEmail = key => `${key}@pluggpokalen.app`;
+
+function showLogin(message=''){
+  $('#login').hidden=false; $('#mine').hidden=true;
+  if(message) $('#login-msg').textContent=message;
+}
+function stopPresence(){
+  clearInterval(heartbeat); heartbeat=null;
+  if(me) presenceRef.child(me.uid).remove().catch(()=>{});
+}
+function detachData(){
+  if(playersListener) playersRef.off('value',playersListener);
+  if(adminsListener) adminsRef.off('value',adminsListener);
+  if(presenceListener) presenceRef.off('value',presenceListener);
+  playersListener=adminsListener=presenceListener=null;
+}
+function activateUser(user,key,name){
+  if(me && me.uid===user.uid && me.key===key) return;
+  detachData();
+  me={uid:user.uid,key,name};
+  try{localStorage.setItem('pluggpokalen-key',key);}catch{}
+  playersListener=s=>{players=s.val()||{};render();};
+  adminsListener=s=>{admins=s.val()||{};renderSide();};
+  presenceListener=s=>{presence=s.val()||{};renderSide();};
+  playersRef.on('value',playersListener,err=>showLogin('Kunde inte läsa spelardata: '+err.message));
+  adminsRef.on('value',adminsListener);
+  presenceRef.on('value',presenceListener);
+  startPresence();
+  render();
+}
+async function restoreSession(user){
+  let key='';
+  try{key=localStorage.getItem('pluggpokalen-key')||'';}catch{}
+  if(!key){showLogin();return;}
+  try{
+    const mapping=(await usernamesRef.child(key).get()).val();
+    if(mapping!==user.uid){await auth.signOut();showLogin('Sessionen kunde inte verifieras. Logga in igen.');return;}
+    const profile=(await playersRef.child(user.uid).get()).val();
+    if(!profile){await auth.signOut();showLogin('Kontot saknar en profil. Logga in igen.');return;}
+    activateUser(user,key,profile.name);
+  }catch(err){showLogin('Kunde inte återställa inloggningen: '+err.message);}
+}
+auth.onAuthStateChanged(user=>{
+  if(!user){
+    stopPresence();detachData();me=null;players={};admins={};presence={};
+    try{localStorage.removeItem('pluggpokalen-key');}catch{}
+    render();showLogin();
+  }else if(!me){
+    restoreSession(user);
+  }
+});
+
+function render(){
+  const mine=me&&players[me.uid];
+  $('#login').hidden=!!mine;$('#mine').hidden=!mine;
+  const done=doneOf(mine),total=totalOf(mine),pct=total?Math.round(done/total*100):0;
+  if(mine){
+    $('#hello').textContent='Hej '+mine.name+'!';
+    $('#s-done').textContent=done;$('#s-total').textContent=total;$('#s-points').textContent=pointsOf(mine);
+    $('#bar').style.width=pct+'%';$('.track').setAttribute('aria-valuenow',pct);
+    const nx=TROPHIES.find(t=>t.n>done);
+    $('#next').textContent=nx?`Nästa pokal: ${nx.name} (${nx.n-done} kvar)`:'Du har alla pokaler!';
+    const entries=Object.entries(mine.tasks||{});
+    $('#tasks').innerHTML=entries.length?entries.map(([id,t])=>`
+      <div class="task ${t.done?'done':''}">
+        <input type="checkbox" data-id="${esc(id)}" ${t.done?'checked disabled':''} aria-label="Klar: ${esc(t.title)}">
+        <div class="t"><b>${esc(t.title)}</b><span>${esc(t.cls)} · ${pointsFor(t.title)} p</span></div>
+        ${t.done?'<span class="lock" title="Klar och låst" role="img" aria-label="Klar och låst">🔒</span>':`<button class="x" data-del="${esc(id)}" aria-label="Ta bort ${esc(t.title)}">×</button>`}
+      </div>`).join(''):'<p class="empty">Inga uppgifter än. Lägg till din första ovan.</p>';
+  }
+  const list=Object.values(players).map(p=>({name:p.name,done:doneOf(p),points:pointsOf(p)}))
+    .sort((a,b)=>b.points-a.points||b.done-a.done||a.name.localeCompare(b.name,'sv')).slice(0,10);
+  $('#lb').innerHTML=list.length?list.map((p,i)=>`<div class="lb ${mine&&p.name===mine.name?'you':''}"><div class="rank">${i+1}</div><div><span aria-hidden="true">${rankOf(p.points)}</span> ${esc(p.name)}<small>${p.done} klara</small></div><div>${p.points} p</div></div>`).join(''):'<p class="empty">Ingen på listan än. Logga in och bli först.</p>';
+  renderRecs();renderSide();
+  const wk=weekRange(),fmt=d=>d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+  $('#week-sub').textContent=`Flest klara uppgifter ${fmt(new Date(wk.start))} – ${fmt(wk.sunday)}`;
+  const wl=Object.values(players).map(p=>({name:p.name,...weeklyOf(p,wk)})).filter(p=>p.count>0)
+    .sort((a,b)=>b.count-a.count||b.points-a.points||a.name.localeCompare(b.name,'sv')).slice(0,10);
+  $('#wlb').innerHTML=wl.length?wl.map((p,i)=>`<div class="lb ${mine&&p.name===mine.name?'you':''}"><div class="rank">${i===0?'👑':i+1}</div><div>${esc(p.name)}<small>${p.points} poäng</small></div><div>${p.count} st</div></div>`).join(''):'<p class="empty">Ingen har klarat något den här veckan än. Bli först!</p>';
+  $('#trophies').innerHTML=TROPHIES.map(t=>`<div class="tr ${done>=t.n?'on':''}"><span aria-hidden="true">${t.icon}</span><small>${t.name}</small></div>`).join('');
+}
+function recentClassrooms(p){
+  const seen=new Map();
+  Object.values(p?.tasks||{}).filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0))
+    .forEach(t=>{const k=t.cls.trim().toLowerCase();if(!seen.has(k))seen.set(k,t.cls.trim());});
+  return [...seen.values()].slice(0,5);
+}
+function renderRecs(){
+  const typed=$('#cls').value.trim().toLowerCase();
+  const list=recentClassrooms(me&&players[me.uid]).filter(c=>{const l=c.toLowerCase();return !typed||(l.includes(typed)&&l!==typed);});
+  $('#recs').hidden=!list.length;
+  $('#recs-list').innerHTML=list.map(c=>`<button type="button" class="chip" data-cls="${esc(c)}">${esc(c)}</button>`).join('');
+}
+$('#cls').addEventListener('input',renderRecs);
+$('#recs').addEventListener('click',e=>{
+  const c=e.target.dataset.cls;if(!c)return;
+  $('#cls').value=c;renderRecs();($('#title').value?$('#cls'):$('#title')).focus();
+});
+
+const isAdmin=uid=>admins[uid]===true;
+const isCurrentAdmin=()=>!!me&&isAdmin(me.uid);
+function hideCtx(){$('#ctx').hidden=true;ctxKey=null;}
+$('.side-left').addEventListener('contextmenu',e=>{
+  hideCtx();
+  const row=e.target.closest('.p[data-key]');
+  if(!row||!isCurrentAdmin()||!players[row.dataset.key])return;
+  e.preventDefault();ctxKey=row.dataset.key;
+  $('#ctx-item').textContent=isAdmin(ctxKey)?'Ta bort Administratör':'Ge Administratör';
+  const m=$('#ctx');m.hidden=false;
+  m.style.left=Math.max(8,Math.min(e.clientX,window.innerWidth-m.offsetWidth-8))+'px';
+  m.style.top=Math.max(8,Math.min(e.clientY,window.innerHeight-m.offsetHeight-8))+'px';
+  $('#ctx-item').focus();
+});
+$('#ctx-item').addEventListener('click',async()=>{
+  const uid=ctxKey,p=players[uid];hideCtx();
+  if(!p||!isCurrentAdmin())return;
+  const grant=!isAdmin(uid);
+  if(!confirm(grant?`Ge Administratör till "${p.name}"?`:`Ta bort Administratör från "${p.name}"?`))return;
+  try{await withTimeout(adminsRef.child(uid).set(grant?true:null));toast(grant?`${p.name} är nu Administratör`:`${p.name} är inte längre Administratör`);}
+  catch{toast('Kunde inte ändra rollen. Kontrollera databasreglerna.');}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#ctx'))hideCtx();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideCtx();});
+window.addEventListener('scroll',hideCtx,true);
+
+const ONLINE_MS=90000,HEARTBEAT_MS=30000;
+const nowMs=()=>Date.now()+skew;
+const isOnline=uid=>!!presence[uid]&&nowMs()-presence[uid]<ONLINE_MS;
+function renderSide(){
+  $('.side-left').classList.toggle('can-admin',isCurrentAdmin());
+  const all=Object.entries(players).map(([uid,p])=>({uid,name:p.name,admin:isAdmin(uid),online:isOnline(uid)}))
+    .sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const row=(m,on)=>`<div class="p ${me&&m.uid===me.uid?'you':''}" data-key="${esc(m.uid)}"><span class="dot ${on?'on':''}" role="img" aria-label="${on?'online':'offline'}"></span><span><span${m.admin?' class="adm"':''}>${esc(m.name)}</span>${m.admin?' 🛡️':''}${me&&m.uid===me.uid?' (du)':''}</span></div>`;
+  const fill=(list,id,cid,alwaysOn,empty)=>{
+    $(id).innerHTML=list.length?list.map(m=>row(m,alwaysOn||m.online)).join(''):`<p class="empty">${empty}</p>`;
+    $(cid).textContent=list.length;
+  };
+  fill(all.filter(m=>m.admin&&m.online),'#l-admin','#c-admin',true,'Ingen administratör är online just nu.');
+  fill(all.filter(m=>m.online),'#l-online','#c-online',true,'Ingen är online just nu.');
+  fill(all,'#l-all','#c-all',false,'Inga medlemmar än. Skapa det första kontot!');
+}
+function startPresence(){
+  stopPresence();if(!me)return;
+  const go=()=>presenceRef.child(me.uid).set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});
+  const r=presenceRef.child(me.uid);r.onDisconnect().remove().catch(()=>{});
+  go();heartbeat=setInterval(go,HEARTBEAT_MS);
+}
+window.addEventListener('pagehide',()=>{if(me)presenceRef.child(me.uid).remove().catch(()=>{});});
+setInterval(renderSide,30000);
+function scheduleWeekReset(){setTimeout(()=>{render();scheduleWeekReset();},Math.max(1000,weekRange().end-Date.now()+1000));}
+scheduleWeekReset();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
+window.addEventListener('error',ev=>{const m=$('#login-msg');if(m)m.textContent='Fel i sidan: '+ev.message;});
+
+function setMode(m){
+  mode=m;
+  $('#tab-create').setAttribute('aria-selected',m==='create');
+  $('#tab-login').setAttribute('aria-selected',m==='login');
+  $('#pin2-wrap').hidden=m!=='create';
+  $('#pin2').required=m==='create';
+  $('#submit-btn').textContent=m==='create'?'Skapa konto':'Logga in';
+  $('#login-sub').textContent=m==='create'
+    ?'Ny här? Välj ett namn och en PIN-kod på minst 8 tecken.'
+    :'Har du redan ett konto? Skriv ditt namn och din PIN.';
+  $('#login-msg').textContent='';
+}
+$('#tab-create').addEventListener('click',()=>setMode('create'));
+$('#tab-login').addEventListener('click',()=>setMode('login'));
+setMode('create');
+
+function authError(err){
+  const code=err&&err.code||'';
+  if(code==='auth/email-already-in-use')return 'Namnet är redan upptaget. Välj ett annat eller logga in.';
+  if(code==='auth/invalid-credential'||code==='auth/wrong-password'||code==='auth/user-not-found')return 'Fel namn eller PIN-kod.';
+  if(code==='auth/weak-password')return 'PIN-koden måste vara minst 8 tecken.';
+  if(code==='auth/too-many-requests')return 'För många försök. Vänta en stund och försök igen.';
+  if(code==='auth/network-request-failed')return 'Nätverksfel. Kontrollera internetanslutningen.';
+  return err&&err.message?err.message:'Ett oväntat fel uppstod.';
+}
+
+$('#login-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('#name').value.trim(),pin=$('#pin').value,key=keyOf(name),msg=$('#login-msg');
+  if(!name){msg.textContent='Skriv ett namn.';return;}
+  if(!/^[a-z0-9_-]{3,24}$/.test(key)){msg.textContent='Namnet måste bli 3–24 tecken och får innehålla bokstäver, siffror, mellanslag, bindestreck eller _. ';return;}
+  if(pin.length<8||pin.length>64){msg.textContent='PIN-koden måste vara minst 8 tecken.';return;}
+  if(mode==='create'&&pin!==$('#pin2').value){msg.textContent='PIN-koderna matchar inte.';return;}
+  msg.textContent='Ansluter…';
+  try{
+    if(mode==='create'){
+      const credential=await withTimeout(auth.createUserWithEmailAndPassword(internalEmail(key),pin));
+      const claim=await usernamesRef.child(key).transaction(current=>current===null?credential.user.uid:undefined);
+      if(!claim.committed){
+        await credential.user.delete().catch(()=>{});
+        await auth.signOut();
+        msg.textContent='Namnet är redan upptaget. Välj ett annat.';
+        return;
+      }
+      await playersRef.child(credential.user.uid).set({name,tasks:{}});
+      activateUser(credential.user,key,name);
+    }else{
+      const credential=await withTimeout(auth.signInWithEmailAndPassword(internalEmail(key),pin));
+      const mapping=(await usernamesRef.child(key).get()).val();
+      if(mapping!==credential.user.uid){
+        await auth.signOut();
+        msg.textContent='Kontot kunde inte verifieras. Kontrollera namn och PIN.';
+        return;
+      }
+      const profile=(await playersRef.child(credential.user.uid).get()).val();
+      if(!profile){
+        msg.textContent='Kontot finns men profilen saknas. Kontakta administratören.';
+        return;
+      }
+      activateUser(credential.user,key,profile.name);
+    }
+    msg.textContent='';$('#pin').value='';$('#pin2').value='';render();
+  }catch(err){
+    msg.textContent=authError(err);
+  }
+});
+
+$('#logout').addEventListener('click',async()=>{
+  stopPresence();detachData();me=null;
+  try{await auth.signOut();}catch{}
+  render();showLogin();
+});
+
+async function update(fn){
+  if(!me)return;
+  const p=players[me.uid];if(!p)return;
+  const before=doneOf(p),copy=JSON.parse(JSON.stringify(p));copy.tasks=copy.tasks||{};
+  fn(copy);
+  try{await withTimeout(playersRef.child(me.uid).child('tasks').set(copy.tasks));}
+  catch{toast('Kunde inte spara. Kontrollera anslutningen och försök igen.');return;}
+  const gained=reached(doneOf(copy)).filter(t=>!reached(before).includes(t)).pop();
+  if(gained)toast(`${gained.icon} Ny pokal: ${gained.name}!`);
+}
+$('#add-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!me)return;
+  const title=$('#title').value.trim(),cls=$('#cls').value.trim();
+  if(!title||!cls){toast('Fyll i både uppgift och classroom.');return;}
+  const dup=Object.values(players[me.uid]?.tasks||{}).some(t=>t.title.trim().toLowerCase()===title.toLowerCase()&&t.cls.trim().toLowerCase()===cls.toLowerCase());
+  if(dup){toast('Du har redan lagt in den uppgiften.');return;}
+  update(p=>{p.tasks['t'+Date.now().toString(36)]={title,cls,done:false};});
+  toast(`Tillagd – värd ${pointsFor(title)} poäng`);
+  $('#title').value='';$('#title').focus();
+});
+$('#tasks').addEventListener('change',e=>{
+  const id=e.target.dataset.id;if(!id)return;
+  const t=players[me?.uid]?.tasks?.[id];
+  if(!t||t.done){render();return;}
+  if(!e.target.checked)return;
+  if(!confirm(`Bocka av "${t.title}"?\nDen ger ${pointsFor(t.title)} poäng och går inte att ångra.`)){e.target.checked=false;return;}
+  update(p=>{const x=p.tasks[id];if(x&&!x.done){x.done=true;x.doneAt=Date.now();}});
+});
+$('#tasks').addEventListener('click',e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  update(p=>{if(p.tasks[id]&&!p.tasks[id].done)delete p.tasks[id];});
+});
+
+</script>
+</body>
+</html>
